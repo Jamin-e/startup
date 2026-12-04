@@ -160,6 +160,55 @@ function setAuthCookie(res, authToken) {
     });
 }
 
-app.listen(port, () => {
+const http = require('node:http');
+const { WebSocketServer, WebSocket } = require('ws');
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ noServer: true });
+
+server.on('upgrade', async (request, socket, head) => {
+    const requestUrl = new URL(request.url, `http://${request.headers.host}`);
+
+    if (requestUrl.pathname !== '/ws') {
+        socket.destroy();
+        return;
+    }
+
+    try {
+        const cookies = parseCookies(request.headers.cookie || '');
+        const user = await findUser('token', cookies[authCookieName]);
+
+        if (!user) {
+            socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+            socket.destroy();
+            return;
+        }
+
+        wss.handleUpgrade(request, socket, head, (webSocket) => {
+            webSocket.user = user;
+            wss.emit('connection', webSocket, request);
+        });
+    } catch (error) {
+        console.error('WebSocket authentication failed:', error);
+        socket.destroy();
+    }
+});
+
+wss.on('connection', (webSocket) => {
+    webSocket.send(JSON.stringify({ type: 'connected' }));
+});
+
+server.listen(port, () => {
     console.log(`Listening on port ${port}`);
 });
+
+function parseCookies(cookieHeader) {
+    return Object.fromEntries(
+        cookieHeader.split(';').filter(Boolean).map((cookie) => {
+            const separator = cookie.indexOf('=');
+            const name = cookie.slice(0, separator).trim();
+            const value = cookie.slice(separator + 1).trim();
+            return [name, decodeURIComponent(value)];
+        })
+    );
+}
