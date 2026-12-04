@@ -212,3 +212,34 @@ function parseCookies(cookieHeader) {
         })
     );
 }
+ebSocket.on('message', (rawMessage) => {
+    let message;
+
+    try {
+        message = JSON.parse(rawMessage.toString());
+    } catch {
+        webSocket.close(1007, 'Invalid JSON');
+        return;
+    }
+
+    if (message.type === 'map.subscribe') {
+        // Validate service and bounds, then send matching map data.
+        webSocket.send(JSON.stringify({
+            type: 'map.snapshot',
+            features: [],
+        }));
+    }
+});
+
+function broadcastMapUpdate(update) {
+    const payload = JSON.stringify({
+        type: 'map.updated',
+        update,
+    });
+
+    for (const client of wss.clients) {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(payload);
+        }
+    }
+}
