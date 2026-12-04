@@ -102,6 +102,11 @@ apiRouter.post('/search', verifyAuth, async (req, res) => {
     res.send(searches);
 });
 
+// Return the application's default page if the path is unknown
+app.use((_req, res) => {
+    res.sendFile(path.join(frontendPath, 'index.html'));
+});
+
 // Default error handler
 /** @type {import('express').ErrorRequestHandler} */
 function errorHandler(err, req, res, next) {
@@ -117,10 +122,6 @@ function errorHandler(err, req, res, next) {
 }
 app.use(errorHandler);
 
-// Return the application's default page if the path is unknown
-app.use((_req, res) => {
-    res.sendFile(path.join(frontendPath, 'index.html'));
-});
 
 async function updateSearches(email, newSearch) {
     await DB.addSearch(email, newSearch);

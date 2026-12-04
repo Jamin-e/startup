@@ -1,2 +1,4 @@
 /npmtest/
 service/dbconfig.json
+.env.local
+.env.*.local

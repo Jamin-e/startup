@@ -1,11 +1,13 @@
 import React from 'react';
 import '../app.css';
+import { GoogleMap } from './googleMap';
 
 export function Main() {
     const [search, setSearch] = React.useState([]);
     const [query, setQuery] = React.useState('');
     const [service, setService] = React.useState('');
     const [error, setError] = React.useState('');
+    const [mapLocation, setMapLocation] = React.useState('');
 
     React.useEffect(() => {
         let cancelled = false;
@@ -88,6 +90,7 @@ export function Main() {
 
             const updatedSearches = await response.json();
             setSearch(updatedSearches);
+            setMapLocation(`${city}, ${state}`);
             setQuery('');
             setService('');
         } catch (error) {
@@ -163,10 +166,9 @@ export function Main() {
             </section>
 
             <section id="map">
-                <p>To be implemented: interactive map that uses websockets due to large amounts of different types of
-                    data that changes as they interact with the map plus data updates as they come</p>
-                <img alt = "temp image" src="../../public/Utah_population_map.png"/>
-                <p>image found at Wikipedia commons: https://commons.wikimedia.org/wiki/File:Utah_population_map.png</p>
+                <h2>Map</h2>
+                <p>Map starts centered on Utah. Submitting a city and state search moves it to that location.</p>
+                <GoogleMap location={mapLocation} />
             </section>
 
 
