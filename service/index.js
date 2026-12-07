@@ -73,6 +73,7 @@ apiRouter.delete('/auth/logout', async (req, res) => {
     const user = await findUser('token', req.cookies[authCookieName]);
     if (user) {
         await DB.updateUserRemoveAuth(user);
+        closeUserSockets(user.email);
     }
     res.clearCookie(authCookieName);
     res.status(204).end();
@@ -99,6 +100,7 @@ apiRouter.get('/searches', verifyAuth, async (req, res) => {
 // SubmitSearch
 apiRouter.post('/search', verifyAuth, async (req, res) => {
     const searches = await updateSearches(req.user.email, req.body);
+    broadcastMapUpdate(req.user.email, req.body);
     res.send(searches);
 });
 
@@ -185,7 +187,7 @@ server.on('upgrade', async (request, socket, head) => {
         }
 
         wss.handleUpgrade(request, socket, head, (webSocket) => {
-            webSocket.user = user;
+            webSocket.user = { email: user.email };
             wss.emit('connection', webSocket, request);
         });
     } catch (error) {
@@ -196,6 +198,38 @@ server.on('upgrade', async (request, socket, head) => {
 
 wss.on('connection', (webSocket) => {
     webSocket.send(JSON.stringify({ type: 'connected' }));
+
+    webSocket.on('message', async (rawMessage) => {
+        let message;
+
+        try {
+            message = JSON.parse(rawMessage.toString());
+        } catch {
+            webSocket.close(1007, 'Invalid JSON');
+            return;
+        }
+
+        if (message.type !== 'map.subscribe') {
+            webSocket.send(JSON.stringify({ type: 'error', message: 'Unsupported message type.' }));
+            return;
+        }
+
+        const service = message.service;
+        if (service !== null && service !== undefined && !['pediatrics', 'dentistry'].includes(service)) {
+            webSocket.send(JSON.stringify({ type: 'error', message: 'Invalid service.' }));
+            return;
+        }
+
+        webSocket.mapService = service || null;
+        try {
+            const searches = await DB.getSearches(webSocket.user.email);
+            const features = filterSearchesForService(searches, webSocket.mapService);
+            webSocket.send(JSON.stringify({ type: 'map.snapshot', features }));
+        } catch (error) {
+            console.error('Could not load WebSocket map snapshot:', error);
+            webSocket.send(JSON.stringify({ type: 'error', message: 'Could not load map data.' }));
+        }
+    });
 });
 
 server.listen(port, () => {
@@ -203,42 +237,37 @@ server.listen(port, () => {
 });
 
 function parseCookies(cookieHeader) {
-    return Object.fromEntries(
-        cookieHeader.split(';').filter(Boolean).map((cookie) => {
-            const separator = cookie.indexOf('=');
-            const name = cookie.slice(0, separator).trim();
-            const value = cookie.slice(separator + 1).trim();
-            return [name, decodeURIComponent(value)];
-        })
-    );
+    const cookies = {};
+    for (const part of cookieHeader.split(';')) {
+        const separator = part.indexOf('=');
+        if (separator < 0) continue;
+        const name = part.slice(0, separator).trim();
+        try {
+            cookies[name] = decodeURIComponent(part.slice(separator + 1).trim());
+        } catch {
+            return {};
+        }
+    }
+    return cookies;
 }
-ebSocket.on('message', (rawMessage) => {
-    let message;
 
-    try {
-        message = JSON.parse(rawMessage.toString());
-    } catch {
-        webSocket.close(1007, 'Invalid JSON');
-        return;
+function filterSearchesForService(searches, service) {
+    return service ? searches.filter((search) => search.service === service) : searches;
+}
+
+function closeUserSockets(email) {
+    for (const client of wss.clients) {
+        if (client.user?.email === email) client.close(1008, 'Logged out');
     }
+}
 
-    if (message.type === 'map.subscribe') {
-        // Validate service and bounds, then send matching map data.
-        webSocket.send(JSON.stringify({
-            type: 'map.snapshot',
-            features: [],
-        }));
-    }
-});
-
-function broadcastMapUpdate(update) {
-    const payload = JSON.stringify({
-        type: 'map.updated',
-        update,
-    });
+function broadcastMapUpdate(email, update) {
+    const payload = JSON.stringify({ type: 'map.updated', feature: update });
 
     for (const client of wss.clients) {
-        if (client.readyState === WebSocket.OPEN) {
+        if (client.readyState === WebSocket.OPEN &&
+            client.user.email === email &&
+            (!client.mapService || client.mapService === update.service)) {
             client.send(payload);
         }
     }

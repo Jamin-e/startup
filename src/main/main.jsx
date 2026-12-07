@@ -8,6 +8,7 @@ export function Main() {
     const [service, setService] = React.useState('');
     const [error, setError] = React.useState('');
     const [mapLocation, setMapLocation] = React.useState('');
+    const [mapService, setMapService] = React.useState('');
 
     React.useEffect(() => {
         let cancelled = false;
@@ -91,6 +92,7 @@ export function Main() {
             const updatedSearches = await response.json();
             setSearch(updatedSearches);
             setMapLocation(`${city}, ${state}`);
+            setMapService(service);
             setQuery('');
             setService('');
         } catch (error) {
@@ -102,7 +104,6 @@ export function Main() {
     return (
         <main>
             <section id="search">
-                <p>To be implemented: A search that changes the map to location and changes map type</p>
                 <form role="search" onSubmit={handleSearch} className="search-form">
                     <label htmlFor="query">City and State</label>
                     <input
@@ -167,8 +168,8 @@ export function Main() {
 
             <section id="map">
                 <h2>Map</h2>
-                <p>Map starts centered on Utah. Submitting a city and state search moves it to that location.</p>
-                <GoogleMap location={mapLocation} />
+                <p>The map shows saved searches for the selected service and updates live when a new search is saved.</p>
+                <GoogleMap location={mapLocation} service={mapService} />
             </section>
 
 
