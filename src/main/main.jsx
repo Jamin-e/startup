@@ -1,6 +1,24 @@
 import React from 'react';
 import '../app.css';
 import { GoogleMap } from './googleMap';
+import validServices from '../services.json';
+
+const serviceLabels = {
+    dentistry: 'Dentistry',
+    pediatrics: 'Pediatrics',
+    plumbing: 'Plumbing',
+    HVAC: 'HVAC',
+    electrical: 'Electrical',
+    generalContracting: 'General Contracting',
+    AutoRepair: 'Auto Repair',
+    lawncareLandscaping: 'Lawncare and Landscaping',
+    clinic: 'Clinic',
+    vetrinaryServices: 'Veterinary Services',
+    Daycare: 'Daycare',
+    WellnessFitness: 'Wellness and fitness',
+    Grocery: 'Grocery',
+    Food: 'Fast food and Restaurants',
+};
 
 export function Main() {
     const [search, setSearch] = React.useState([]);
@@ -137,21 +155,7 @@ export function Main() {
                     <label htmlFor="service-select">Choose a service</label>
                     <select name="service" id="service-select" value={service} onChange={(event) => setService(event.target.value)} required>
                         <option defaultValue="" disabled hidden>Select an option...</option>
-                        <option value="dentistry">Dentistry</option>
-                        <option value="pediatrics">Pediatrics</option>
-                        <option value="plumbing">Plumbing</option>
-                        <option value="HVAC">HVAC</option>
-                        <option value="electrical">Electrical</option>
-                        <option value="generalContracting">General Contracting</option>
-                        <option value="AutoRepair">Auto Repair</option>
-                        <option value="lawncareLandscaping">Lawncare and Landscaping</option>
-                        <option value="clinic">Clinic</option>
-                        <option value="vetrinaryServices">Veterinary Services</option>
-                        <option value="Daycare">Daycare</option>
-                        <option value="WellnessFitness">Wellness and fitness</option>
-                        <option value="Grocery">Grocery</option>
-                        <option value="Food">Fast food and Restaurants</option>
-
+                        {validServices.map((serviceName) => <option key={serviceName} value={serviceName}>{serviceLabels[serviceName] || serviceName}</option>)}
                     </select>
                     <button type="submit">Search</button>
                 </form>

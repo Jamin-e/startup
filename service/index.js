@@ -4,6 +4,7 @@ const express = require('express');
 const { randomUUID } = require('node:crypto');
 const app = express();
 const DB = require('./database.js');
+const validServices = require('../src/services.json');
 
 const authCookieName = 'token';
 
@@ -226,7 +227,7 @@ wss.on('connection', (webSocket) => {
         }
 
         const service = message.service;
-        if (service !== null && service !== undefined && !['pediatrics', 'dentistry'].includes(service)) {
+        if (service !== null && service !== undefined && !validServices.includes(service)) {
             webSocket.send(JSON.stringify({ type: 'error', message: 'Invalid service.' }));
             return;
         }
@@ -255,7 +256,8 @@ function parseCookies(cookieHeader) {
         const name = part.slice(0, separator).trim();
         try {
             cookies[name] = decodeURIComponent(part.slice(separator + 1).trim());
-        } catch {
+        } catch (error) {
+            console.error('Cookie parsing failed:', error);
             return {};
         }
     }
