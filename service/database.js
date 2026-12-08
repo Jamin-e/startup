@@ -1,4 +1,5 @@
 const { MongoClient } = require('mongodb');
+const { ObjectId } = require('mongodb');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -62,6 +63,16 @@ function getSearches(email) {
     return cursor.toArray();
 }
 
+async function deleteSearch(email, id) {
+    if (!ObjectId.isValid(id)) return false;
+    const result = await getCollection('savedSearch').deleteOne({ _id: new ObjectId(id), userEmail: email });
+    return result.deletedCount === 1;
+}
+
+async function deleteSearches(email) {
+    await getCollection('savedSearch').deleteMany({ userEmail: email });
+}
+
 async function ping() {
     getCollection('user');
     await client.db('admin').command({ ping: 1 });
@@ -75,5 +86,7 @@ module.exports = {
     updateUserRemoveAuth,
     addSearch,
     getSearches,
+    deleteSearch,
+    deleteSearches,
     ping,
 };

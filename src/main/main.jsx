@@ -10,6 +10,24 @@ export function Main() {
     const [mapLocation, setMapLocation] = React.useState('');
     const [mapService, setMapService] = React.useState('');
 
+    async function removeSearch(id) {
+        setError('');
+        try {
+            const response = await fetch(`/api/searches/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'same-origin' });
+            if (!response.ok) throw new Error(response.status === 401 ? 'Please log in again to delete searches.' : `Could not delete search (${response.status}).`);
+            setSearch(await response.json());
+        } catch (requestError) { setError(requestError.message || 'Could not delete search.'); }
+    }
+
+    async function clearSearches() {
+        setError('');
+        try {
+            const response = await fetch('/api/searches', { method: 'DELETE', credentials: 'same-origin' });
+            if (!response.ok) throw new Error(response.status === 401 ? 'Please log in again to clear searches.' : `Could not clear searches (${response.status}).`);
+            setSearch([]);
+        } catch (requestError) { setError(requestError.message || 'Could not clear searches.'); }
+    }
+
     React.useEffect(() => {
         let cancelled = false;
 
@@ -119,8 +137,21 @@ export function Main() {
                     <label htmlFor="service-select">Choose a service</label>
                     <select name="service" id="service-select" value={service} onChange={(event) => setService(event.target.value)} required>
                         <option defaultValue="" disabled hidden>Select an option...</option>
-                        <option value="pediatrics">Pediatrics</option>
                         <option value="dentistry">Dentistry</option>
+                        <option value="pediatrics">Pediatrics</option>
+                        <option value="plumbing">Plumbing</option>
+                        <option value="HVAC">HVAC</option>
+                        <option value="electrical">Electrical</option>
+                        <option value="generalContracting">General Contracting</option>
+                        <option value="AutoRepair">Auto Repair</option>
+                        <option value="lawncareLandscaping">Lawncare and Landscaping</option>
+                        <option value="clinic">Clinic</option>
+                        <option value="vetrinaryServices">Veterinary Services</option>
+                        <option value="Daycare">Daycare</option>
+                        <option value="WellnessFitness">Wellness and fitness</option>
+                        <option value="Grocery">Grocery</option>
+                        <option value="Food">Fast food and Restaurants</option>
+
                     </select>
                     <button type="submit">Search</button>
                 </form>
@@ -129,8 +160,10 @@ export function Main() {
             </section>
 
             <section id="savedSearches">
-                <p>To be implemented: a table that stores the data of previous searches</p>
-                <h2>Saved searches</h2>
+                <div className="saved-search-heading">
+                    <h2>Saved searches</h2>
+                    <button type="button" onClick={clearSearches} disabled={search.length === 0}>Clear searches</button>
+                </div>
                 <table>
                     <thead>
                     <tr>
@@ -141,6 +174,7 @@ export function Main() {
                         <th>Population</th>
                         <th>Heat</th>
                         <th>Oldest data</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
 
@@ -152,14 +186,15 @@ export function Main() {
                                 <td>{item.service}</td>
                                 <td>{item.state}</td>
                                 <td>{item.city}</td>
-                                <td>{item.population.toLocaleString()}</td>
+                                <td>{Number(item.population || 0).toLocaleString()}</td>
                                 <td>{item.heat}</td>
                                 <td>{item.oldData}</td>
+                                <td><button type="button" onClick={() => removeSearch(item._id)} aria-label={`Delete ${item.city}, ${item.state} ${item.service} search`}>Delete</button></td>
                             </tr>
                         ))
                     ) : (
                         <tr>
-                            <td colSpan="7">No results found.</td>
+                            <td colSpan="8">No results found.</td>
                         </tr>
                     )}
                     </tbody>

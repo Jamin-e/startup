@@ -104,6 +104,17 @@ apiRouter.post('/search', verifyAuth, async (req, res) => {
     res.send(searches);
 });
 
+apiRouter.delete('/searches', verifyAuth, async (req, res) => {
+    await DB.deleteSearches(req.user.email);
+    res.send([]);
+});
+
+apiRouter.delete('/searches/:id', verifyAuth, async (req, res) => {
+    const deleted = await DB.deleteSearch(req.user.email, req.params.id);
+    if (!deleted) return res.status(404).json({ msg: 'Saved search not found.' });
+    res.send(await DB.getSearches(req.user.email));
+});
+
 // Return the application's default page if the path is unknown
 app.use((_req, res) => {
     res.sendFile(path.join(frontendPath, 'index.html'));
